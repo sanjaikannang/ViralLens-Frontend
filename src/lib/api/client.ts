@@ -22,12 +22,21 @@ export function setSessionExpiredHandler(handler: (() => void) | null): void {
 }
 
 async function send(path: string, options: RequestOptions): Promise<Response> {
+  const isFormData = typeof FormData !== "undefined" && options.body instanceof FormData;
+  const headers = options.body !== undefined && !isFormData ? { "Content-Type": "application/json" } : undefined;
+  const body =
+    options.body === undefined
+      ? undefined
+      : isFormData
+        ? (options.body as FormData)
+        : JSON.stringify(options.body);
+
   try {
     return await fetch(`${API_BASE_PATH}${path}`, {
       method: options.method ?? "GET",
-      credentials: "same-origin",
-      headers: options.body !== undefined ? { "Content-Type": "application/json" } : undefined,
-      body: options.body !== undefined ? JSON.stringify(options.body) : undefined,
+      credentials: "include",
+      headers,
+      body,
     });
   } catch {
     throw new ApiError(0, "network_error", "Cannot reach the server. Check your connection and try again.");
